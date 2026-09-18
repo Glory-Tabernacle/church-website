@@ -48,44 +48,28 @@ export function HeroSection({
     return () => clearCurrentInterval()
   }, [startInterval, clearCurrentInterval])
 
-  // Track each image's natural dimensions so the hero's aspect ratio can
-  // match the active slide exactly — that way the whole image is visible
-  // at full width with no cropping, regardless of the photo's shape.
-  const [imageDims, setImageDims] = useState<
-    Record<number, { w: number; h: number }>
-  >({})
-
-  const handleImageLoad = useCallback(
-    (index: number, w: number, h: number) => {
-      if (!w || !h) return
-      setImageDims((prev) => (prev[index] ? prev : { ...prev, [index]: { w, h } }))
-    },
-    []
-  )
-
-  // Aspect ratio for the active slide; fall back to 16:9 until the first
-  // photo has been measured.
-  const activeDims = imageDims[activeIndex]
-  const sectionAspectRatio = activeDims
-    ? `${activeDims.w} / ${activeDims.h}`
-    : '16 / 9'
-
   return (
     <section
       role="region"
       aria-label="Hero slideshow"
-      className="relative w-full overflow-x-hidden"
+      className="relative w-full overflow-hidden bg-neutral-100"
       style={{
-        aspectRatio: sectionAspectRatio,
-        transition: 'aspect-ratio 700ms ease-in-out',
+        // Height caps at the viewport so the WHOLE poster is visible on
+        // page load without scrolling, whatever its aspect ratio.
+        //   • 100dvh > 100vh on mobile — accounts for the address bar
+        //     showing/hiding, so we don't clip during scroll.
+        //   • min() with 900px caps ultra-tall monitors so the hero
+        //     never becomes cinema-sized on 4K displays.
+        //   • minHeight keeps very short landscape phones usable.
+        height: 'min(100dvh, 900px)',
+        minHeight: '480px',
       }}
       onMouseEnter={clearCurrentInterval}
       onMouseLeave={startInterval}
     >
-      {/* Background slides. The section's aspect ratio is driven by the
-          active slide's measured dimensions, so object-cover here fills the
-          full hero without cropping a single pixel — every detail of the
-          photo is shown at full width. */}
+      {/* Background slides. `object-contain` shows the entire image, always;
+          the blurred backdrop layer beneath fills any letterbox space so
+          you never see flat grey bars around a portrait poster. */}
       {slides.map((slide, index) => (
         <div
           key={index}
@@ -94,17 +78,30 @@ export function HeroSection({
           }`}
           style={{ zIndex: 0 }}
         >
+          {/* Blurred backdrop — same image blown up + blurred, fills the
+              empty area around a `contain`-fitted foreground. Scaled 1.15×
+              so the blur-edge halo stays out of view. */}
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `url(${slide.backgroundImage})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              filter: 'blur(40px) brightness(0.7) saturate(115%)',
+              transform: 'scale(1.15)',
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Foreground: whole image visible, centred. */}
           <Image
             src={slide.backgroundImage}
             alt={slide.backgroundAlt ?? slide.headline}
             fill
-            className="object-cover object-center"
+            className="object-contain object-center"
+            priority={index === 0}
             {...(index === 0 ? { loading: 'eager' } : { loading: 'lazy' })}
             sizes="100vw"
-            onLoad={(event) => {
-              const img = event.currentTarget as HTMLImageElement
-              handleImageLoad(index, img.naturalWidth, img.naturalHeight)
-            }}
           />
         </div>
       ))}
