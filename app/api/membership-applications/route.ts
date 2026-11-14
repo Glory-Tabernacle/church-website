@@ -88,7 +88,6 @@ export async function GET(request: NextRequest) {
       page: searchParams.get('page') ?? undefined,
       pageSize: searchParams.get('pageSize') ?? undefined,
       search: searchParams.get('search') ?? undefined,
-      membershipClass: searchParams.get('membershipClass') ?? undefined,
     })
 
     if (!validation.success) {
@@ -108,13 +107,8 @@ export async function GET(request: NextRequest) {
     )
 
     const where: {
-      membershipClass?: string
       OR?: Array<Record<string, { contains: string; mode: 'insensitive' }>>
     } = {}
-
-    if (validation.data.membershipClass) {
-      where.membershipClass = validation.data.membershipClass
-    }
 
     if (validation.data.search) {
       const q = validation.data.search
