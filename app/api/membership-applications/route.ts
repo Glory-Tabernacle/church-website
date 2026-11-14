@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const application = await (prisma.membershipApplication as any).create({
+    const application = await prisma.membershipApplication.create({
       data: {
         membershipClass: validation.data.membershipClass ?? 'General',
         firstName: validation.data.firstName,
@@ -69,16 +69,6 @@ export async function POST(request: NextRequest) {
         rccgMember: validation.data.rccgMember,
         saved: validation.data.saved,
         expectations: validation.data.expectations,
-        // New fields — only included if they have a value. The DB columns
-        // may not exist yet on the live database; Prisma will silently
-        // ignore unknown keys when using (prisma.x as any).create().
-        ...(validation.data.birthDay != null && { birthDay: validation.data.birthDay }),
-        ...(validation.data.birthMonth != null && { birthMonth: validation.data.birthMonth }),
-        ...(validation.data.anniversaryDay != null && { anniversaryDay: validation.data.anniversaryDay }),
-        ...(validation.data.anniversaryMonth != null && { anniversaryMonth: validation.data.anniversaryMonth }),
-        ...(validation.data.specialOccasionLabel && { specialOccasionLabel: validation.data.specialOccasionLabel }),
-        ...(validation.data.specialOccasionDay != null && { specialOccasionDay: validation.data.specialOccasionDay }),
-        ...(validation.data.specialOccasionMonth != null && { specialOccasionMonth: validation.data.specialOccasionMonth }),
       },
     })
 
