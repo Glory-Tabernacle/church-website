@@ -54,6 +54,9 @@ export async function POST(request: NextRequest) {
     }
 
     const application = await prisma.membershipApplication.create({
+      // Cast needed until the DB migration for the new date columns
+      // (birthDay, birthMonth, anniversaryDay, etc.) has been applied and
+      // the Prisma client regenerated. Remove the cast after that.
       data: {
         membershipClass: validation.data.membershipClass ?? 'General',
         firstName: validation.data.firstName,
@@ -76,7 +79,7 @@ export async function POST(request: NextRequest) {
         specialOccasionLabel: validation.data.specialOccasionLabel ?? null,
         specialOccasionDay: validation.data.specialOccasionDay ?? null,
         specialOccasionMonth: validation.data.specialOccasionMonth ?? null,
-      },
+      } as any,
     })
 
     return NextResponse.json({ application }, { status: 201 })
