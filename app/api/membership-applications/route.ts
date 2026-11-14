@@ -69,6 +69,13 @@ export async function POST(request: NextRequest) {
         rccgMember: validation.data.rccgMember,
         saved: validation.data.saved,
         expectations: validation.data.expectations,
+        birthDay: validation.data.birthDay ?? null,
+        birthMonth: validation.data.birthMonth ?? null,
+        anniversaryDay: validation.data.anniversaryDay ?? null,
+        anniversaryMonth: validation.data.anniversaryMonth ?? null,
+        specialOccasionLabel: validation.data.specialOccasionLabel ?? null,
+        specialOccasionDay: validation.data.specialOccasionDay ?? null,
+        specialOccasionMonth: validation.data.specialOccasionMonth ?? null,
       },
     })
 
