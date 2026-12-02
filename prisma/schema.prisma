@@ -620,6 +620,19 @@ model MembershipApplication {
   city            String
   stateProvince   String
   country         String
+  // Date of birth — day (1-31) and month (1-12). Year intentionally
+  // not captured; the form only asks for day + month so we can send
+  // birthday greetings without storing full DOB (minimises PII).
+  birthDay        Int?
+  birthMonth      Int?
+  // Wedding anniversary — same day+month shape as DOB.
+  anniversaryDay   Int?
+  anniversaryMonth Int?
+  // Free-text label for a user-defined extra occasion (e.g. "Ordination
+  // Day"), plus matching day+month.
+  specialOccasionLabel String?
+  specialOccasionDay   Int?
+  specialOccasionMonth Int?
   rccgMember      Boolean
   saved           Boolean
   expectations    String?       @db.Text

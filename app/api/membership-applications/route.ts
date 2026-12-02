@@ -66,14 +66,20 @@ export async function POST(request: NextRequest) {
         city: validation.data.city,
         stateProvince: validation.data.stateProvince,
         country: validation.data.country,
+        // Special dates — all optional on the form, persist whatever was
+        // supplied. Zod has already coerced the strings into ints or null,
+        // so passing them through directly is safe.
+        birthDay: validation.data.birthDay ?? null,
+        birthMonth: validation.data.birthMonth ?? null,
+        anniversaryDay: validation.data.anniversaryDay ?? null,
+        anniversaryMonth: validation.data.anniversaryMonth ?? null,
+        specialOccasionLabel: validation.data.specialOccasionLabel ?? null,
+        specialOccasionDay: validation.data.specialOccasionDay ?? null,
+        specialOccasionMonth: validation.data.specialOccasionMonth ?? null,
         rccgMember: validation.data.rccgMember,
         saved: validation.data.saved,
         expectations: validation.data.expectations,
-        // NOTE: birthDay, birthMonth, anniversaryDay, anniversaryMonth,
-        // specialOccasionLabel, specialOccasionDay, specialOccasionMonth
-        // are intentionally omitted here until the DB migration adds those
-        // columns. They are validated on the front end but not yet persisted.
-      } as any,
+      },
     })
 
     return NextResponse.json({ application }, { status: 201 })

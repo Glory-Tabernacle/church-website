@@ -33,6 +33,16 @@ export interface DashboardMembershipApplication {
   city: string
   stateProvince: string
   country: string
+  // Day + month (no year) for each special date. Nullable because
+  // (a) they're optional on the form and (b) historical rows pre-date
+  // the migration and will always be null.
+  birthDay: number | null
+  birthMonth: number | null
+  anniversaryDay: number | null
+  anniversaryMonth: number | null
+  specialOccasionLabel: string | null
+  specialOccasionDay: number | null
+  specialOccasionMonth: number | null
   rccgMember: boolean
   saved: boolean
   expectations: string | null
@@ -66,6 +76,28 @@ function formatDate(value: Date | string) {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+  })
+}
+
+/**
+ * Pretty-print a day + month pair collected from the public form —
+ * e.g. (15, 3) → "15 Mar". Returns null when either half is missing
+ * so callers can render "—" or skip the row entirely.
+ */
+function formatDayMonth(
+  day: number | null | undefined,
+  month: number | null | undefined
+): string | null {
+  if (!day || !month) return null
+  if (day < 1 || day > 31 || month < 1 || month > 12) return null
+  // Use a fixed non-leap year so Feb 29 doesn't accidentally roll into
+  // Mar 01 and so timezone shifts can't nudge the day. UTC avoids any
+  // local-TZ wraparound at midnight.
+  const d = new Date(Date.UTC(2001, month - 1, day))
+  return d.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
   })
 }
 
@@ -234,6 +266,7 @@ export function NewMembersManager({
               <Th>Email</Th>
               <Th>Phone</Th>
               <Th>Class</Th>
+              <Th>DOB</Th>
               <Th>Saved</Th>
               <Th>RCCG</Th>
               <Th>Submitted</Th>
@@ -243,7 +276,7 @@ export function NewMembersManager({
           <tbody className="divide-y divide-gray-200">
             {applications.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-6 py-12 text-center text-sm text-gray-500">
+                <td colSpan={9} className="px-6 py-12 text-center text-sm text-gray-500">
                   New member applications will appear here after visitors submit
                   the membership form.
                 </td>
@@ -371,6 +404,11 @@ function ApplicationRows({
             {application.membershipClass}
           </span>
         </Td>
+        <Td>
+          {formatDayMonth(application.birthDay, application.birthMonth) ?? (
+            <span className="text-gray-400">—</span>
+          )}
+        </Td>
         <Td>{application.saved ? 'Yes' : 'No'}</Td>
         <Td>{application.rccgMember ? 'Yes' : 'No'}</Td>
         <Td>{formatDate(application.createdAt)}</Td>
@@ -417,7 +455,7 @@ function ApplicationRows({
       </tr>
       {expanded && (
         <tr className="bg-gray-50">
-          <td colSpan={8} className="px-6 py-4">
+          <td colSpan={9} className="px-6 py-4">
             <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
               <Detail label="Gender" value={GENDER_LABELS[application.gender]} />
               <Detail
@@ -425,9 +463,49 @@ function ApplicationRows({
                 value={MARITAL_STATUS_LABELS[application.maritalStatus]}
               />
               <Detail
-                label="Address"
-                value={`${application.streetAddress}, ${application.city}, ${application.stateProvince}, ${application.country}`}
+                label="Date of Birth"
+                value={
+                  formatDayMonth(
+                    application.birthDay,
+                    application.birthMonth
+                  ) ?? 'Not provided'
+                }
               />
+              <Detail
+                label="Wedding Anniversary"
+                value={
+                  formatDayMonth(
+                    application.anniversaryDay,
+                    application.anniversaryMonth
+                  ) ?? 'Not provided'
+                }
+              />
+              {/* Special occasion only shows up when at least a label or
+                  day+month was supplied — avoids three empty rows on
+                  every application. */}
+              {(application.specialOccasionLabel ||
+                (application.specialOccasionDay &&
+                  application.specialOccasionMonth)) && (
+                <Detail
+                  label={
+                    application.specialOccasionLabel
+                      ? `Special Occasion · ${application.specialOccasionLabel}`
+                      : 'Special Occasion'
+                  }
+                  value={
+                    formatDayMonth(
+                      application.specialOccasionDay,
+                      application.specialOccasionMonth
+                    ) ?? 'Date not provided'
+                  }
+                />
+              )}
+              <div className="sm:col-span-2 lg:col-span-3">
+                <Detail
+                  label="Address"
+                  value={`${application.streetAddress}, ${application.city}, ${application.stateProvince}, ${application.country}`}
+                />
+              </div>
               <div className="sm:col-span-2 lg:col-span-3">
                 <Detail
                   label="Expectations / Prayer Points"
